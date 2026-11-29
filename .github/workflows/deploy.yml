@@ -1,0 +1,65 @@
+name: Deploy algo to GitHub Pages
+
+on:
+  # 合并到 main 分支时自动部署（GitHub Pages 用户站点从 main 发布）
+  push:
+    branches: [main]
+  # 支持在 Actions 页面手动触发
+  workflow_dispatch:
+
+# 允许写入 Pages 并使用 OIDC 短时令牌鉴权
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只保留一个部署，新的运行排队等待（不取消进行中的部署）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: algo/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: algo
+
+      - name: Build
+        run: npm run build
+        working-directory: algo
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - name: Stage site
+        run: |
+          mkdir -p _site
+          cp -r algo/dist _site/algo
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
