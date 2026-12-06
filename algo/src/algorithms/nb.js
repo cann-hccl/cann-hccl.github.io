@@ -1,0 +1,94 @@
+import {
+  reduceBlock,
+  mergeBlock,
+  cloneBlocks,
+  snapshotBlocks,
+  buildHierarchical,
+} from '../algo-spec.js'
+
+export const nb = {
+  id: 'nb',
+  name: 'NB',
+  nameEn: 'Nonuniform Bruck',
+  tagline: '非均匀 Bruck：发送到 rank+2^k（距离递增）',
+  complexity: 'O(⌈log₂ p⌉)',
+  topology: '星型 / 胖树拓扑（Bruck 倍增）',
+  formula: '第 k 步：发送到 rank+2^k、接收自 rank−2^k',
+  description:
+    'NB 是非均匀 Bruck 算法，每步发送到 rank+2^k、接收自 rank−2^k，距离递增（1→2→4），通信步数为对数级。',
+  compare: '始终发送到 rank+2^k、距离递增（1→2→4）；NHR 同向但距离递减（4→2→1）。',
+  features: [
+    '有向发送到 rank+2^k、接收自 rank−2^k',
+    '通信步数为 ⌈log₂ p⌉，时延低',
+    '非 2 的幂时数据块数量非均匀，仍保持对数步数',
+  ],
+  reducescatter(reduceType, n) {
+    return buildHierarchical(n, reduceType, { rs: true }, nbRSCore, nbAGCore)
+  },
+  allgather(rt, n) {
+    return buildHierarchical(n, null, { ag: true, gatherInit: true }, nbRSCore, nbAGCore)
+  },
+  allreduce(reduceType, n) {
+    return buildHierarchical(n, reduceType, { rs: true, ag: true }, nbRSCore, nbAGCore)
+  },
+}
+
+// Bruck 归约：发送到 rank+2^k、接收自 rank−2^k（距离 1→2→4→…）
+function nbRSCore(n, m, cur, reduceType, steps) {
+  const K = Math.floor(Math.log2(m))
+  for (let k = 0; k < K; k++) {
+    const d = 1 << k
+    const edges = []
+    const next = cloneBlocks(cur)
+    const changed = new Set()
+    for (let i = 0; i < m; i++) {
+      const sendTo = (i + d) % m
+      edges.push({ from: i, to: sendTo, kind: 'reduce' })
+      for (let b = 0; b < n; b++) {
+        if (((b >> k) & 1) === ((sendTo >> k) & 1)) {
+          next[sendTo][b] = reduceBlock(next[sendTo][b], cur[i][b], reduceType)
+        }
+      }
+      changed.add(i)
+      changed.add(sendTo)
+    }
+    cur = next
+    steps.push({
+      title: `归约（距离 2^${k}）`,
+      phase: 'reduce',
+      note: `rank i 发送到 rank (i+${d})，接收自 rank (i−${d}) 并归约`,
+      edges,
+      ranks: snapshotBlocks(cur, changed),
+    })
+  }
+  return cur
+}
+
+// Bruck 收集：发送到 rank+2^k（距离 1→2→4→…）
+function nbAGCore(n, m, cur, steps) {
+  const K = Math.floor(Math.log2(m))
+  for (let k = 0; k < K; k++) {
+    const d = 1 << k
+    const edges = []
+    const next = cloneBlocks(cur)
+    const changed = new Set()
+    for (let i = 0; i < m; i++) {
+      const sendTo = (i + d) % m
+      edges.push({ from: i, to: sendTo, kind: 'send' })
+      for (let b = 0; b < n; b++) {
+        next[sendTo][b] = mergeBlock(next[sendTo][b], cur[i][b])
+      }
+      changed.add(i)
+      changed.add(sendTo)
+    }
+    cur = next
+    steps.push({
+      title: `收集（距离 2^${k}）`,
+      phase: 'gather',
+      note: `rank i 发送到 rank (i+${d})，交换已归约的数据块`,
+      edges,
+      ranks: snapshotBlocks(cur, changed),
+    })
+  }
+  return cur
+}

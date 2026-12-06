@@ -1,19 +1,19 @@
 # 集合通信算法介绍（/algo）
 
 基于 **Vue 3 + Vite** 的交互式页面，图文并茂地介绍 HCCL 集合通信所使用的基础算法：
-**Mesh**、**Ring**、**NHR**，支持 **AllReduce / AllGather / AlltoAll** 算子的通信步骤演示。
+**Mesh**、**Ring**、**NHR**、**RHD**、**NB**、**HD**、**Pairwise**，支持 AllReduce / ReduceScatter / AllGather / Reduce / Scatter / AlltoAll / BatchSendRecv 算子的通信步骤演示。
 
 在线地址：<https://cann-hccl.github.io/algo>
 
 ## 功能
 
-- 算法维度介绍 Mesh / Ring / NHR（原理、复杂度、适用场景）
+- 算法维度介绍 Mesh / Ring / NHR / RHD / NB / HD / Pairwise（原理、复杂度、适用场景）
 - PPT 式流程图：可上一页 / 下一页 / 自动播放，每一页对应一次通信步骤
 - 发送 / 接收用箭头连线表示：红色箭头 = 归约（Reduce），蓝色箭头 = 数据传输（发送 / 收集 / 广播）
-- 算子类型下拉：AllReduce / AllGather / AlltoAll
-- 算法类型下拉：Mesh / Ring / NHR
-- ReduceType 下拉：sum / min / max / prod（仅 AllReduce 生效，默认 sum）
-- Rank Size 输入：`[1, 16]`，默认 8，表示单机内通信的 rank 数量
+- 算子类型下拉：AllReduce / ReduceScatter / AllGather / Reduce / Scatter / AlltoAll / BatchSendRecv
+- 算法类型下拉：Mesh / Ring / NHR / RHD / NB / HD / Pairwise（均始终可点，点击后自动跳到该算法支持的首个算子）
+- ReduceType 下拉：sum / min / max / prod（仅 AllReduce / ReduceScatter / Reduce 生效，默认 sum）
+- Rank Size 输入：`[1, 8]`，默认 8，表示单机内通信的 rank 数量
 - 输入数据统一为数字 `2`，数据类型固定为 `fp32`
 
 ## 本地开发
@@ -39,33 +39,38 @@ algo/
     ├── main.js
     ├── App.vue                 # 页面布局与参数控制
     ├── style.css               # 全局样式（Ascend 社区配色）
-    ├── algo-spec.js            # 算子/归约类型定义 + 通用工具
+    ├── algo-spec.js            # 数据模型 / 通用算子 / 共享工具
     ├── components/
-    │   └── FlowViewer.vue      # SVG 流程图播放器（rank 节点 + 箭头）
+    │   ├── FlowViewer.vue      # SVG 流程图播放器（rank 节点 + 箭头）
+    │   └── Icon.vue            # 内置 SVG 图标
     └── algorithms/
-        ├── index.js            # 算法注册表
+        ├── index.js            # 算法注册表 + 算子分发（getSteps）
         ├── mesh.js             # Mesh 算法（全互联）
         ├── ring.js             # Ring 算法（环形）
-        └── nhr.js              # NHR 算法（非均衡层次环）
+        ├── nhr.js              # NHR 算法（有向层次环）
+        ├── rhd.js              # RHD 算法（递归折半 / 倍增，含非 2 的幂折叠）
+        ├── nb.js               # NB 算法（非均匀 Bruck）
+        ├── hd.js               # HD 算法（折半 / 倍增，仅 2 的幂）
+        └── pairwise.js         # Pairwise 算法（逐对，仅 AlltoAll）
 ```
 
 ## 扩展新算法 / 新算子
 
 - **新增算法**：在 `src/algorithms/` 下新建文件，导出
-  `{ id, name, nameEn, tagline, complexity, topology, description, features, steps(op, reduceType, n) }`，
-  并在 `src/algorithms/index.js` 中注册。
-- **新增算子**：在各算法文件的 `steps()` 中新增 `case` 分支即可；若算子对算法通用，
-  可像 `shiftAlltoAll` 一样在 `algo-spec.js` 提供共享实现。
+  `{ id, name, nameEn, tagline, complexity, topology, formula, description, features, allreduce, reducescatter, allgather }`，
+  并在 `src/algorithms/index.js` 中注册。层次类算法（NHR / RHD）可复用 `buildHierarchical`。
+- **新增算子**：算法相关的算子实现为 `allreduce / reducescatter / allgather` 三个方法；算法无关的算子
+  （AlltoAll / Reduce / Scatter / BatchSendRecv）在 `src/algorithms/index.js` 的 `SHARED_OPS` 统一分发。
 
-`steps()` 返回 `{ steps, final }`，其中每个 step 结构为：
+每个算子返回 `{ steps, final }`，其中每个 step 结构为：
 
 ```js
 {
-  title: '第 1 步 · …',       // 步骤标题
-  phase: 'reduce',            // init | reduce | broadcast | gather | exchange
+  title: '归约（…）',               // 步骤标题（自动加“第 i 步”前缀）
+  phase: 'reduce',                  // init | reduce | broadcast | gather | exchange | scatter
   note: '一句话说明',
-  edges: [{ from, to, kind, both }],  // kind: 'reduce' | 'send'；both: 双向箭头
-  ranks: [{ id, value, changed }],    // value 为数字或数组（AllGather）
+  edges: [{ from, to, kind }],      // kind: 'reduce' | 'send'
+  ranks: [{ id, blocks, changed }], // blocks 为长度 n 的数组（数据块 {v,o} 或 null）
 }
 ```
 

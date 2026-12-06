@@ -1,12 +1,17 @@
 import {
-  INPUT_VALUE,
-  makeRanks,
-  snapshot,
-  fromValues,
-  fromLists,
-  reduceValues,
-  allIds,
-  shiftAlltoAll,
+  fullBlocks,
+  selfBlocks,
+  snapshotBlocks,
+  reduceBlock,
+  mergeBlock,
+  cloneBlocks,
+  initStep,
+  allGatherInit,
+  numberSteps,
+  composeAllReduce,
+  reduceScatterFinal,
+  allGatherFinal,
+  ringScatterFromRoot,
 } from '../algo-spec.js'
 
 export const ring = {
@@ -16,105 +21,83 @@ export const ring = {
   tagline: '环形拓扑：每个 NPU 只与左右邻居通信',
   complexity: 'O(p)',
   topology: '星型 / 胖树拓扑下的环形互联',
+  formula: 'rank r 只与 rank (r±1) mod p 通信（左右邻居）',
   description:
     'Ring 算法把所有 NPU 首尾相连成环，每张卡有左邻居与右邻居，沿环逐跳完成数据交换与归约。',
+  compare: '对比 NHR / RHD / HD / NB：步数线性（O(p)），但只与左右邻居通信、关系最简单。',
   features: [
     '只与左右邻居通信，通信关系简单，抗网络拥塞',
     '通信步数与规模线性相关（O(p)），规模大时延迟较高',
     '适合节点数较少、数据量较大、网络存在拥塞的场景',
   ],
-  steps(op, reduceType, n) {
-    switch (op) {
-      case 'allreduce':
-        return ringAllReduce(reduceType, n)
-      case 'allgather':
-        return ringAllGather(n)
-      case 'alltoall':
-        return shiftAlltoAll(n)
-    }
+  reducescatter(reduceType, n) {
+    const rs = ringReduceScatter(reduceType, n)
+    return { steps: numberSteps(rs.steps), final: reduceScatterFinal(reduceType, n) }
+  },
+  allgather(rt, n) {
+    return { steps: numberSteps([allGatherInit(n), ...ringAllGatherSteps(n, selfBlocks(n)).steps]), final: allGatherFinal(n) }
+  },
+  scatter(rt, n) {
+    return ringScatterFromRoot(n)
+  },
+  allreduce(reduceType, n) {
+    const rs = ringReduceScatter(reduceType, n)
+    return composeAllReduce(rs.steps, ringAllGatherSteps(n, rs.blocks).steps, reduceType, n)
   },
 }
 
-function ringAllReduce(reduceType, n) {
-  const steps = []
-  const init = makeRanks(n)
-  steps.push({
-    title: '初始状态',
-    phase: 'init',
-    note: `每个 rank 的输入数据为 ${INPUT_VALUE}（fp32）`,
-    edges: [],
-    ranks: snapshot(init),
-  })
-
-  const vals = init.map(r => r.value)
-
-  // 阶段一：沿环归约到 rank 0（标量场景，ReduceScatter 退化为向左邻居逐跳归约）
-  for (let k = 1; k < n; k++) {
-    const from = n - k
-    const to = n - k - 1
-    vals[to] = reduceValues([vals[to], vals[from]], reduceType)
+// 阶段一 ReduceScatter：沿环逐块归约
+function ringReduceScatter(reduceType, n) {
+  const steps = [initStep(n, fullBlocks(n))]
+  let cur = fullBlocks(n)
+  for (let k = 0; k < n - 1; k++) {
+    const edges = []
+    const next = cloneBlocks(cur)
+    const changed = new Set()
+    for (let r = 0; r < n; r++) {
+      const to = (r + 1) % n
+      if (to === r) continue
+      const seg = ((r - k) % n + n) % n
+      edges.push({ from: r, to, kind: 'reduce' })
+      next[to][seg] = reduceBlock(next[to][seg], cur[r][seg], reduceType)
+      changed.add(r)
+      changed.add(to)
+    }
+    cur = next
     steps.push({
-      title: `第 ${k} 步 · 归约（向左邻居）`,
+      title: '归约（向右邻居）',
       phase: 'reduce',
-      note: `rank ${from} 把累计值发给左邻居 rank ${to}，rank ${to} 执行 ${reduceType} 归约`,
-      edges: [{ from, to, kind: 'reduce' }],
-      ranks: fromValues(vals, new Set([to])),
+      note: `rank r 把第 (r-${k}) mod ${n} 块累计值发给右邻居 rank (r+1) 并归约`,
+      edges,
+      ranks: snapshotBlocks(cur, changed),
     })
   }
-
-  // 阶段二：沿环广播（向右邻居）
-  const total = vals[0]
-  for (let k = 1; k < n; k++) {
-    const from = k - 1
-    const to = k
-    vals[to] = total
-    steps.push({
-      title: `第 ${k + n - 1} 步 · 广播（向右邻居）`,
-      phase: 'broadcast',
-      note: `rank ${from} 把最终结果发给右邻居 rank ${to}`,
-      edges: [{ from, to, kind: 'send' }],
-      ranks: fromValues(vals, new Set([to])),
-    })
-  }
-
-  return { steps, final: `每个 rank 得到 ${reduceType}(${Array(n).fill(INPUT_VALUE).join(', ')}) = ${total}` }
+  return { steps, blocks: cur }
 }
 
-function ringAllGather(n) {
+// 阶段二 AllGather：沿环转发
+function ringAllGatherSteps(n, blocks) {
   const steps = []
-  let lists = Array.from({ length: n }, () => [INPUT_VALUE])
-  steps.push({
-    title: '初始状态',
-    phase: 'init',
-    note: `每个 rank 的输入数据为 ${INPUT_VALUE}（fp32）`,
-    edges: [],
-    ranks: fromLists(lists),
-  })
-
-  // 每个 rank 把当前“最前沿”的一份数据发给右邻居，同时收到左邻居的数据并追加
-  let frontier = Array(n).fill(INPUT_VALUE)
-  for (let k = 1; k < n; k++) {
+  let cur = blocks
+  for (let k = 0; k < n - 1; k++) {
     const edges = []
-    const nextLists = lists.map(l => l.slice())
-    const nextFrontier = frontier.slice()
-    for (let i = 0; i < n; i++) {
-      const from = (i - 1 + n) % n
-      const to = (i + 1) % n
-      if (to === i) continue
-      edges.push({ from: i, to, kind: 'send' })
-      nextFrontier[i] = frontier[from]
-      nextLists[i] = lists[i].concat([frontier[from]])
+    const next = cloneBlocks(cur)
+    const changed = new Set()
+    for (let r = 0; r < n; r++) {
+      const to = (r + 1) % n
+      if (to === r) continue
+      edges.push({ from: r, to, kind: 'send' })
+      for (let b = 0; b < n; b++) next[to][b] = mergeBlock(next[to][b], cur[r][b])
+      changed.add(to)
     }
-    lists = nextLists
-    frontier = nextFrontier
+    cur = next
     steps.push({
-      title: `第 ${k} 步 · 收集（向右邻居）`,
+      title: '收集（向右邻居）',
       phase: 'gather',
-      note: '每个 rank 把当前数据发给右邻居，同时收到左邻居传来的数据并追加',
+      note: '每个 rank 沿环向右邻居转发数据块，逐步收集全部',
       edges,
-      ranks: fromLists(lists, allIds(n)),
+      ranks: snapshotBlocks(cur, changed),
     })
   }
-
-  return { steps, final: `每个 rank 收集到全部 ${n} 份数据 [${Array(n).fill(INPUT_VALUE).join(', ')}]` }
+  return { steps }
 }
