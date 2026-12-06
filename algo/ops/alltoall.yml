@@ -1,16 +1,97 @@
 alltoall:
 
   - rule:
+      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: "(1, 8]"
-      bytes: "(0, 1G]"
+      ranks: (1, 8]
+      bytes: (0, 1M]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
-    algo: CcuSchedAllToAllVSoleMesh
+    algo: AicpuAllToAllSoleMeshSingleChannel
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "8p 小数据量：单通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (1M, 8M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "8p 中数据量：多通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 2M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMeshSingleChannel
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "16p-64p 小数据量：单通道 mesh 全交换"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (2M, 4M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllToAllSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 0
+        algo: mesh
+        template: InsTempAlltoAllVMesh1D
+    note: "16p-64p 中数据量：多通道 mesh 全交换"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllSoleMesh
     engine: CCU_SCHED
     executor: sole
     stages:
-      - phase: all_to_all
-        level: 0
+      - phase: alltoall
+        net_layer: 0
         algo: mesh
-        template: CcuTempAlltoAllVMesh1D
-    note: "无 reduce 无 dtype 限制，CCU_SCHED 全字节胜出(cost最低)"
+        template: CcuTempAlltoAllMesh1D
+    note: "8p CCU 小数据量：单阶段 mesh 全交换"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 4M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllToAllSoleMeshMultiLink
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: alltoall
+        net_layer: 1
+        algo: nhr_multilink
+        template: CcuTempAllToAllMesh1D2Die
+    note: "16p-64p CCU 小数据量：多链 2die 全交换"

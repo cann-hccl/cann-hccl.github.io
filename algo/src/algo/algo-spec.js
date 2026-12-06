@@ -1,14 +1,5 @@
 // 共享常量与工具。数据块模型：{ v: 数值, o: 来源 rank 数组 }，颜色由来源 rank 决定。
-export const BRAND = {
-  red: '#C7000B',
-  black: '#000000',
-  gray: '#595757',
-  blue: '#002FA7',
-  line: '#E5E5E5',
-  bg: '#F7F7F9',
-  redSoft: '#FDEAEC',
-  blueSoft: '#EEF1FB',
-}
+export { BRAND } from '../common/meta.js'
 
 export const DATA_TYPE = 'fp32'
 export const INPUT_VALUE = 2

@@ -1,16 +1,17 @@
 batch_send_recv:
 
   - rule:
+      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: "(1, 8]"
-      bytes: "(0, 1G]"
+      ranks: (1, 64]
+      bytes: NA
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuBatchSendRecvSoleMesh
     engine: AICPU_TS
     executor: sole
     stages:
       - phase: batch_send_recv
-        level: 0
-        algo: null
-        template: null
-    note: "P2P 类，默认 AICPU host kernel（无 mesh/nhr 模板）；CCU 无该算子算法；NDA/DPU/AIV 变体需 NDA 板/host DPU/显式 AIV"
+        net_layer: 0
+        algo: host
+        template: InsV2BatchSendRecvExecutor
+    note: "8p-64p：host 批量收发"

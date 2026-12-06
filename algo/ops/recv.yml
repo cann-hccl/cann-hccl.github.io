@@ -1,16 +1,17 @@
 recv:
 
   - rule:
+      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: "(1, 8]"
-      bytes: "(0, 1G]"
+      ranks: (1, 64]
+      bytes: NA
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuRecvSoleMesh
     engine: AICPU_TS
     executor: sole
     stages:
       - phase: recv
-        level: 0
-        algo: null
-        template: null
-    note: "P2P 单点，默认 AICPU host 直收（无 mesh/nhr 模板）；DPU(host)/AIV 变体需 host DPU 或显式 AIV"
+        net_layer: 0
+        algo: host
+        template: InsRecvExecutor
+    note: "8p-64p：host 直收"
