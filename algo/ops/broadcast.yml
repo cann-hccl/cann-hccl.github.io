@@ -1,16 +1,93 @@
 broadcast:
 
   - rule:
+      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: "(1, 8]"
-      bytes: "(0, 1G]"
+      ranks: (1, 8]
+      bytes: (0, 64M]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuBroadcastSoleMeshTwoShot
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: InsTempBroadcastMesh1DTwoShot
+    note: "8p 小数据量：双阶段分片广播"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 64M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuBroadcastParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempScatterMesh1D
+      - phase: scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempScatterNHR
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "16p-64p 小数据量：两级并行 scatter∥AG"
+
+  - rule:
+      op_expansion: CCU_MS
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 256K]
+      data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuMSBroadcastSoleMesh
     engine: CCU_MS
     executor: sole
     stages:
       - phase: broadcast
-        level: 0
+        net_layer: 0
         algo: mesh
         template: CcuTempBroadcastMesh1D
-    note: "无 reduce，无 dtype 限制"
+    note: "8p CCU 小数据量：单阶段 mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (1, 8]
+      bytes: (0, 64M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1DMem2Mem
+    note: "8p CCU 小数据量：单阶段 mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (0, 64M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedBroadcastSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: broadcast
+        net_layer: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1DMem2Mem
+    note: "16p-64p CCU 小数据量：单阶段 mesh"
