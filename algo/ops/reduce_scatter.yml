@@ -1,200 +1,49 @@
 reduce_scatter:
 
   - rule:
-      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (0, 4M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: [sum, min, max]
-    algo: AicpuReduceScatterSoleMesh
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-    note: "8p 小数据量：单阶段 mesh 归约散射"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (4M, 128M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: [sum, min, max]
-    algo: AicpuReduceScatterSoleMeshChunk
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh_chunk
-        template: InsTempReduceScatterMesh1DMeshChunk
-    note: "8p 中数据量：分块 mesh 归约散射"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (0, 128M]
-      data_type: [fp64, int64, uint64]
-      reduce_op: [sum, prod, min, max]
-    algo: AicpuReduceScatterSoleMesh
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-    note: "8p 64bit 小数据量：单阶段 mesh 归约散射"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (0, 128M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: prod
-    algo: AicpuReduceScatterSoleMesh
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-    note: "8p prod 小数据量：单阶段 mesh 归约散射"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 1M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: [sum, min, max]
-    algo: AicpuReduceScatterSoleNHR
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0/1
-        algo: nhr
-        template: InsTempReduceScatterNHR
-    note: "16p-64p 小数据量：单环 NHR 归约散射"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (1M, 4M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: [sum, min, max]
-    algo: AicpuReduceScatterParallelMeshNHR
-    engine: AICPU_TS
-    executor: parallel
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-      - phase: reduce_scatter
-        net_layer: 1
-        algo: nhr
-        template: InsTempReduceScatterNHR
-    note: "16p-64p 中数据量：两级并行 RS"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 4M]
-      data_type: [fp64, int64, uint64]
-      reduce_op: [sum, prod, min, max]
-    algo: AicpuReduceScatterSequenceMeshNHRAicpuReduce
-    engine: AICPU_TS
-    executor: sequence
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-      - phase: reduce_scatter
-        net_layer: 1
-        algo: nhr_reduce
-        template: InsTempReduceScatterAicpuReduceNHRPcie
-    note: "16p-64p 64bit 小数据量：串行 RS"
-
-  - rule:
-      op_expansion: AI_CPU
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 4M]
-      data_type: [fp16, bf16, fp32, int16, int32, int8]
-      reduce_op: prod
-    algo: AicpuReduceScatterSequenceMeshNHRAicpuReduce
-    engine: AICPU_TS
-    executor: sequence
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: InsTempReduceScatterMesh1D
-      - phase: reduce_scatter
-        net_layer: 1
-        algo: nhr_reduce
-        template: InsTempReduceScatterAicpuReduceNHRPcie
-    note: "16p-64p prod 小数据量：串行 RS"
-
-  - rule:
-      op_expansion: CCU_MS
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (0, 128M]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
       data_type: [fp16, bf16, fp32, int16, int32]
-      reduce_op: [sum, min, max]
+      reduce_op: sum
     algo: CcuMSReduceScatterSoleMesh
     engine: CCU_MS
     executor: sole
     stages:
       - phase: reduce_scatter
-        net_layer: 0
+        level: 0
         algo: mesh
         template: CcuTempReduceScatterMesh1D
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "CCU 全字节胜出（D=0/B=0 低时延）"
 
   - rule:
-      op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (0, 512K]
-      data_type: [fp16, bf16, fp32, int16, int32]
-      reduce_op: [sum, min, max]
-    algo: CcuSchedReduceScatterSoleMesh
-    engine: CCU_SCHED
-    executor: sole
-    stages:
-      - phase: reduce_scatter
-        net_layer: 0
-        algo: mesh
-        template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "8p CCU 小数据量：单阶段 mesh"
-
-  - rule:
-      op_expansion: CCU_SCHED
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 8]
-      bytes: (512K, 128M]
-      data_type: [fp16, bf16, fp32, int16, int32]
-      reduce_op: [sum, min, max]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [int8]
+      reduce_op: sum
     algo: AicpuReduceScatterSoleMesh
     engine: AICPU_TS
     executor: sole
     stages:
       - phase: reduce_scatter
-        net_layer: 0
+        level: 0
         algo: mesh
         template: InsTempReduceScatterMesh1D
-    note: "8p CCU 中数据量：单阶段 mesh 归约散射"
+    note: "int8 仅 AICPU（CCU 排除 int8）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp64, int64, uint64]
+      reduce_op: [sum, prod]
+    algo: AicpuReduceScatterSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+    note: "64bit/PROD 仅 AICPU"

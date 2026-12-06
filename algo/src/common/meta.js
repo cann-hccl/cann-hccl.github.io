@@ -1,4 +1,5 @@
-// 共享元数据：Ascend 品牌配色 + 选路页的标签/枚举映射（配色与 style.css 的 CSS 变量一致）。
+// 共享元数据：Ascend 品牌配色 + 算法选路页的标签/枚举映射。
+// BRAND 与 style.css 里的 CSS 变量保持一致；demo 页（algo/algo-spec.js）独立持有同套色值。
 
 export const BRAND = {
   red: '#C7000B',
@@ -11,13 +12,13 @@ export const BRAND = {
   blueSoft: '#EEF1FB',
 }
 
-// ---- net_layer（对应 yml 中 stage.net_layer；0/1 表示跨 Server 内 + Server 间的合并模板）----
-export const NET_LAYERS = {
-  0: { label: 'Server 内', color: '#002FA7', soft: '#EEF1FB' },
-  1: { label: 'Server 间', color: '#2F9E44', soft: '#EAF6ED' },
-  2: { label: 'SuperPod 间', color: '#7C3AED', soft: '#F3EDFD' },
-  '0/1': { label: 'Server 内 + Server 间', color: '#0E7490', soft: '#E0F2F7' },
-}
+// ---- netlayer 层级（对应 yml 中 stage.level：0/1/2）----
+export const LEVELS = [
+  { id: 0, key: 'intra-server', label: 'Server 内', en: 'Intra-server', color: '#002FA7', soft: '#EEF1FB' },
+  { id: 1, key: 'inter-server', label: 'Server 间', en: 'Inter-server', color: '#2F9E44', soft: '#EAF6ED' },
+  { id: 2, key: 'inter-superpod', label: 'SuperPod 间', en: 'Inter-superpod', color: '#7C3AED', soft: '#F3EDFD' },
+]
+export const LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]))
 
 // ---- 阶段（对应 yml 中 stage.phase）----
 export const PHASES = {
@@ -27,8 +28,7 @@ export const PHASES = {
   broadcast: 'Broadcast',
   reduce: 'Reduce',
   scatter: 'Scatter',
-  all_to_all: 'AlltoAll',
-  alltoall: 'AlltoAll',
+  all_to_all: 'AllToAll',
   barrier: 'Barrier',
   send: 'Send',
   recv: 'Recv',
@@ -44,11 +44,6 @@ export const ALGOS = {
   nb: 'NB',
   rhd: 'RHD',
   pairwise: 'Pairwise',
-  mesh_concur: 'Mesh Concur',
-  mesh_chunk: 'Mesh Chunk',
-  nhr_reduce: 'NHR Reduce',
-  nhr_multilink: 'NHR MultiLink',
-  host: 'Host',
 }
 
 // ---- 算子显示顺序与标签（顺序未列出的自动追加到末尾）----
@@ -62,8 +57,6 @@ export const OP_ORDER = [
   'reduce',
   'scatter',
   'alltoall',
-  'alltoall_v',
-  'alltoall_vc',
   'barrier',
   'send',
   'recv',
@@ -79,8 +72,6 @@ export const OP_LABELS = {
   reduce: 'Reduce',
   scatter: 'Scatter',
   alltoall: 'AlltoAll',
-  alltoall_v: 'AlltoAllV',
-  alltoall_vc: 'AlltoAllVC',
   barrier: 'Barrier',
   send: 'Send',
   recv: 'Recv',
@@ -114,14 +105,6 @@ export const REDUCE_OP_LABELS = {
 export const SOC_LABELS = {
   Ascend950PR: 'Ascend 950PR',
   Ascend950DT: 'Ascend 950DT',
-}
-
-// ---- 展开模式（对应 yml 中 op_expansion，顺序未列出的自动追加到末尾）----
-export const OP_EXPANSION_ORDER = ['AI_CPU', 'CCU_MS', 'CCU_SCHED']
-export const OP_EXPANSION_LABELS = {
-  AI_CPU: 'AI_CPU（默认）',
-  CCU_MS: 'CCU_MS',
-  CCU_SCHED: 'CCU_SCHED',
 }
 
 // ---- 数据量单位（1024 进制，用于把用户输入折算成字节去匹配 bytes 区间）----

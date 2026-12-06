@@ -1,16 +1,15 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { OPS_ORDERED, deriveOptions, matchRule } from './rules.js'
-import { SOC_LABELS, DTYPE_LABELS, REDUCE_OP_LABELS, OP_EXPANSION_LABELS, BYTE_UNITS, OP_LABELS } from '../common/meta.js'
+import { SOC_LABELS, DTYPE_LABELS, REDUCE_OP_LABELS, BYTE_UNITS, OP_LABELS } from '../common/meta.js'
 import StagePipeline from './components/StagePipeline.vue'
 
 // 输入状态
 const soc = ref('Ascend950DT')
-const opExpansion = ref('AI_CPU')
 const op = ref('allreduce')
 const dataType = ref('fp32')
-const ranks = ref(16)
-const bytesVal = ref(16)
+const ranks = ref(8)
+const bytesVal = ref(1)
 const bytesUnit = ref('MB')
 const reduceOp = ref('sum')
 
@@ -24,7 +23,6 @@ const bytes = computed(() => {
 const result = computed(() =>
   matchRule(op.value, {
     soc: soc.value,
-    opExpansion: opExpansion.value,
     dataType: options.value.hasData ? dataType.value : null,
     ranks: ranks.value,
     bytes: options.value.hasBytes ? bytes.value : null,
@@ -46,11 +44,10 @@ function fmtBytes(n) {
   return `${s}${units[i]}`
 }
 
-// 切换算子后，把各维度重置为该算子可用的默认值
+// 切换算子后，把 dtype / reduce_op 重置为该算子可用的合理默认值
 watch(op, () => {
   const o = deriveOptions(op.value)
   if (!o.socs.includes(soc.value)) soc.value = o.socs[0]
-  if (!o.opExpansions.includes(opExpansion.value)) opExpansion.value = o.opExpansions[0]
   dataType.value = o.dataTypes.includes('fp32') ? 'fp32' : o.dataTypes[0] || 'fp32'
   if (o.hasReduceOp) reduceOp.value = o.reduceOps.includes('sum') ? 'sum' : o.reduceOps[0]
 }, { immediate: true })
@@ -58,7 +55,7 @@ watch(op, () => {
 // 保证 ranks 输入始终是合法正整数
 function fmtRanks(v) {
   const n = parseInt(v, 10)
-  if (Number.isNaN(n)) return 16
+  if (Number.isNaN(n)) return 8
   return Math.max(1, n)
 }
 </script>
@@ -91,13 +88,6 @@ function fmtRanks(v) {
               step="1"
               @input="ranks = fmtRanks($event.target.value)"
             />
-          </label>
-
-          <label class="control">
-            <span class="control-label">展开模式</span>
-            <select v-model="opExpansion">
-              <option v-for="e in options.opExpansions" :key="e" :value="e">{{ OP_EXPANSION_LABELS[e] || e }}</option>
-            </select>
           </label>
         </div>
 
