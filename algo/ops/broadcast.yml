@@ -1,0 +1,16 @@
+broadcast:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: CcuMSBroadcastSoleMesh
+    engine: CCU_MS
+    executor: sole
+    stages:
+      - phase: broadcast
+        level: 0
+        algo: mesh
+        template: CcuTempBroadcastMesh1D
+    note: "无 reduce，无 dtype 限制"

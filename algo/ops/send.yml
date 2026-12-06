@@ -1,0 +1,16 @@
+send:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuSendSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: send
+        level: 0
+        algo: null
+        template: null
+    note: "P2P 单点，默认 AICPU host 直发（无 mesh/nhr 模板）；DPU(host)/AIV 变体需 host DPU 或显式 AIV"

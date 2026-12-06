@@ -1,0 +1,33 @@
+reduce_scatter_v:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 32M]"
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: sum
+    algo: CcuSchedReduceScatterVSoleMesh
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: CcuTempReduceScatterVMesh1DMem2Mem
+    note: "CCU_SCHED 仅 <32MB（选路层 inputDataSize<32MB 门控）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(32M, 1G]"
+      data_type: [fp16, bf16, fp32, int16, int32, int64]
+      reduce_op: sum
+    algo: AicpuReduceScatterVSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: InsTempReduceScatterVMesh1D
+    note: "≥32MB 或 int8/64bit/PROD 回退 AICPU"

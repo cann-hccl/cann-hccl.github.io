@@ -1,0 +1,49 @@
+reduce_scatter:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: sum
+    algo: CcuMSReduceScatterSoleMesh
+    engine: CCU_MS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: CcuTempReduceScatterMesh1D
+    note: "CCU 全字节胜出（D=0/B=0 低时延）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [int8]
+      reduce_op: sum
+    algo: AicpuReduceScatterSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+    note: "int8 仅 AICPU（CCU 排除 int8）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp64, int64, uint64]
+      reduce_op: [sum, prod]
+    algo: AicpuReduceScatterSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce_scatter
+        level: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+    note: "64bit/PROD 仅 AICPU"

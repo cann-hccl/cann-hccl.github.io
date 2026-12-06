@@ -1,0 +1,65 @@
+allreduce:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 600K]"
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: sum
+    algo: CcuMSAllReduceSoleMeshOneShot
+    engine: CCU_MS
+    executor: sole
+    stages:
+      - phase: allreduce
+        level: 0
+        algo: mesh
+        template: CcuTempAllReduceMesh1DOneShot
+    note: "小包低时延档（阈值约 600KB）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(600K, 1G]"
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: sum
+    algo: CcuMSAllReduceSoleMesh
+    engine: CCU_MS
+    executor: sole
+    stages:
+      - phase: allreduce
+        level: 0
+        algo: mesh
+        template: CcuTempAllReduceMesh1D
+    note: "中大数据量档（阈值约 600KB）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [int8]
+      reduce_op: sum
+    algo: AicpuAllReduceSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allreduce
+        level: 0
+        algo: mesh
+        template: InsTempAllReduceMesh1DOneShot
+    note: "int8 仅 AICPU（CCU unsupportedDataTypes 含 int8）"
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
+      data_type: [fp64, int64, uint64]
+      reduce_op: [sum, prod]
+    algo: AicpuAllReduceSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: allreduce
+        level: 0
+        algo: mesh
+        template: InsTempAllReduceMesh1DTwoShot
+    note: "64bit/PROD 仅 AICPU"

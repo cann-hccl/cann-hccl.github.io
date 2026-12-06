@@ -1,0 +1,16 @@
+barrier:
+
+  - rule:
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: "(1, 8]"
+      bytes: "NA"
+      data_type: [NA]
+    algo: AicpuBarrierSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: barrier
+        level: 0
+        algo: nhr
+        template: InsTempBarrierNhrAicpu
+    note: "barrier 无数据搬运，bytes/data_type 无意义"
