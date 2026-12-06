@@ -11,10 +11,10 @@
 
 ### 算法选择策略（selector）
 
-- 选择框：产品类型 / 集群规模 / 算子类型 / 数据类型 / 数据量 / 规约类型
-- 依据 `ops/*.yml` 做规则匹配（区间 `(a, b]`、数据类型 / reduce_op 白名单），命中后展示算法名、引擎、executor、模板与备注
-- netlayer 阶段管线图：按 `stage.level`（0 = Server 内 / 1 = Server 间 / 2 = 超节点间）与 `stage.algo` 绘制执行编排，标注串行 / 并行 / 流水
-- 未命中时给出已配置的 ranks / bytes 区间，便于开发者了解当前 yml 覆盖范围
+- 选择框：产品类型 / 集群规模 / 展开模式 / 算子类型 / 数据类型 / 数据量 / 规约类型
+- 依据 `ops/*.yml` 做规则匹配（区间 `(a, b]`、数据类型 / reduce_op / op_expansion 等），命中后展示算法名、引擎、executor、模板与备注
+- netlayer 阶段管线图：按 `stage.net_layer`（`0`=Server 内 / `1`=Server 间 / `2`=SuperPod 间 / `0/1`=跨 Server 内+Server 间）与 `stage.algo` 绘制执行编排——`parallel` 时同 phase 的多个 stage 并行（纵向堆叠）、其余用 `→` 表示串行
+- 未命中时显示「未知算法」
 - 新增算子 / 规则只需在 `ops/` 下增改 yml，无需改代码
 
 ### 集合通信算法（algo）
@@ -57,7 +57,7 @@ algo/
     ├── App.vue                  # 双页签壳（默认「算法选择策略」）
     ├── style.css                # 全局样式（Ascend 社区配色）
     ├── common/
-    │   └── meta.js              # 共享元数据：配色 + 层级/阶段/引擎/executor 映射
+    │   └── meta.js              # 共享元数据：配色 + 各类枚举/标签映射
     ├── algo/                    # 页签二：集合通信算法演示
     │   ├── CollectiveDemo.vue   # 页面布局与参数控制（原 App.vue）
     │   ├── algo-spec.js         # 数据模型 / 通用算子 / 共享工具
