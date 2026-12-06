@@ -4,45 +4,37 @@ import {
   cloneBlocks,
   snapshotBlocks,
   buildHierarchical,
-  halvingReduceToRoot,
-  halvingScatterFromRoot,
 } from '../algo-spec.js'
 
-export const nhr = {
-  id: 'nhr',
-  name: 'NHR',
-  nameEn: 'Nonuniform Hierarchical Ring',
-  tagline: '非均衡层次环：与 2 的幂次距离节点通信',
+export const nb = {
+  id: 'nb',
+  name: 'NB',
+  nameEn: 'Nonuniform Bruck',
+  tagline: '非均匀 Bruck：发送到 rank+2^k（距离递增）',
   complexity: 'O(⌈log₂ p⌉)',
-  topology: '星型 / 胖树拓扑（有向层次环）',
-  formula: '发送到 rank+2^k、接收自 rank−2^k（k=0,1,2,…）',
+  topology: '星型 / 胖树拓扑（Bruck 倍增）',
+  formula: 'RS 与 AG 均发送到 rank+2^k、接收自 rank−2^k（距离 1→2→4）',
   description:
-    'NHR 是非均衡的层次环：每步发送到 rank+2^k、接收自 rank−2^k，数据沿有向环流动并归约，通信步数为对数级。',
-  compare: '有向层次环：发送到 rank+2^k；与 NB 同向、与 RHD 的蝶形对称交换不同。',
+    'NB 是非均匀 Bruck 算法（理论模型）：归约与收集阶段均顺时针发送到 rank+2^k、接收自 rank−2^k，距离递增（1→2→4），通信步数为对数级。',
+  compare: 'RS、AG 均顺时针发送到 rank+2^k、距离递增（1→2→4）；NHR 的 RS 逆时针（rank−2^k）、AG 顺时针但距离递减（4→2→1）。',
   features: [
-    '有向环：第 k 步发送到 rank+2^k、接收自 rank−2^k',
+    '有向发送到 rank+2^k、接收自 rank−2^k',
     '通信步数为 ⌈log₂ p⌉，时延低',
-    '非 2 的幂时通过“折叠 / 展开”保持最优性能',
+    '非 2 的幂时数据块数量非均匀，仍保持对数步数',
   ],
   reducescatter(reduceType, n) {
-    return buildHierarchical(n, reduceType, { rs: true }, nhrRSCore, nhrAGCore)
+    return buildHierarchical(n, reduceType, { rs: true }, nbRSCore, nbAGCore)
   },
   allgather(rt, n) {
-    return buildHierarchical(n, null, { ag: true, gatherInit: true }, nhrRSCore, nhrAGCore)
-  },
-  reduce(reduceType, n) {
-    return halvingReduceToRoot(reduceType, n)
-  },
-  scatter(rt, n) {
-    return halvingScatterFromRoot(n)
+    return buildHierarchical(n, null, { ag: true, gatherInit: true }, nbRSCore, nbAGCore)
   },
   allreduce(reduceType, n) {
-    return buildHierarchical(n, reduceType, { rs: true, ag: true }, nhrRSCore, nhrAGCore)
+    return buildHierarchical(n, reduceType, { rs: true, ag: true }, nbRSCore, nbAGCore)
   },
 }
 
-// 有向层次环归约（距离 1→2→4→…，发送到 rank+2^k）
-function nhrRSCore(n, m, cur, reduceType, steps) {
+// Bruck 归约：发送到 rank+2^k、接收自 rank−2^k（距离 1→2→4→…）
+function nbRSCore(n, m, cur, reduceType, steps) {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
     const d = 1 << k
@@ -72,10 +64,10 @@ function nhrRSCore(n, m, cur, reduceType, steps) {
   return cur
 }
 
-// 有向层次环收集（距离 …→2→1）
-function nhrAGCore(n, m, cur, steps) {
+// Bruck 收集：发送到 rank+2^k（距离 1→2→4→…）
+function nbAGCore(n, m, cur, steps) {
   const K = Math.floor(Math.log2(m))
-  for (let k = K - 1; k >= 0; k--) {
+  for (let k = 0; k < K; k++) {
     const d = 1 << k
     const edges = []
     const next = cloneBlocks(cur)
