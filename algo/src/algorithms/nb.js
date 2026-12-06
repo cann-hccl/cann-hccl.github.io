@@ -13,10 +13,10 @@ export const nb = {
   tagline: '非均匀 Bruck：发送到 rank+2^k（距离递增）',
   complexity: 'O(⌈log₂ p⌉)',
   topology: '星型 / 胖树拓扑（Bruck 倍增）',
-  formula: '第 k 步：发送到 rank+2^k、接收自 rank−2^k',
+  formula: 'RS 与 AG 均发送到 rank+2^k、接收自 rank−2^k（距离 1→2→4）',
   description:
-    'NB 是非均匀 Bruck 算法，每步发送到 rank+2^k、接收自 rank−2^k，距离递增（1→2→4），通信步数为对数级。',
-  compare: '始终发送到 rank+2^k、距离递增（1→2→4）；NHR 同向但距离递减（4→2→1）。',
+    'NB 是非均匀 Bruck 算法（理论模型）：归约与收集阶段均顺时针发送到 rank+2^k、接收自 rank−2^k，距离递增（1→2→4），通信步数为对数级。',
+  compare: 'RS、AG 均顺时针发送到 rank+2^k、距离递增（1→2→4）；NHR 的 RS 逆时针（rank−2^k）、AG 顺时针但距离递减（4→2→1）。',
   features: [
     '有向发送到 rank+2^k、接收自 rank−2^k',
     '通信步数为 ⌈log₂ p⌉，时延低',

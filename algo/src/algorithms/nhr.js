@@ -15,12 +15,12 @@ export const nhr = {
   tagline: '非均衡层次环：与 2 的幂次距离节点通信',
   complexity: 'O(⌈log₂ p⌉)',
   topology: '星型 / 胖树拓扑（有向层次环）',
-  formula: '发送到 rank+2^k、接收自 rank−2^k（k=0,1,2,…）',
+  formula: 'RS 发送到 rank−2^k（距离 1→2→4），AG 发送到 rank+2^k（距离 4→2→1）',
   description:
-    'NHR 是非均衡的层次环：每步发送到 rank+2^k、接收自 rank−2^k，数据沿有向环流动并归约，通信步数为对数级。',
-  compare: '有向层次环：发送到 rank+2^k；与 NB 同向、与 RHD 的蝶形对称交换不同。',
+    'NHR 是非均衡的层次环：归约阶段逆时针发送到 rank−2^k、收集阶段顺时针发送到 rank+2^k，两阶段方向相反、构成环回，通信步数为对数级。',
+  compare: 'RS 逆时针（rank−2^k、距离递增），AG 顺时针（rank+2^k、距离递减）；NB 的 RS/AG 均顺时针且距离递增。',
   features: [
-    '有向环：第 k 步发送到 rank+2^k、接收自 rank−2^k',
+    'RS 逆时针发送到 rank−2^k（距离 1→2→4），AG 顺时针发送到 rank+2^k（距离 4→2→1）',
     '通信步数为 ⌈log₂ p⌉，时延低',
     '非 2 的幂时通过“折叠 / 展开”保持最优性能',
   ],
@@ -41,7 +41,7 @@ export const nhr = {
   },
 }
 
-// 有向层次环归约（距离 1→2→4→…，发送到 rank+2^k）
+// 有向层次环归约（距离 1→2→4→…，逆时针发送到 rank−2^k）
 function nhrRSCore(n, m, cur, reduceType, steps) {
   const K = Math.floor(Math.log2(m))
   for (let k = 0; k < K; k++) {
@@ -50,7 +50,7 @@ function nhrRSCore(n, m, cur, reduceType, steps) {
     const next = cloneBlocks(cur)
     const changed = new Set()
     for (let i = 0; i < m; i++) {
-      const sendTo = (i + d) % m
+      const sendTo = (i - d + m) % m
       edges.push({ from: i, to: sendTo, kind: 'reduce' })
       for (let b = 0; b < n; b++) {
         if (((b >> k) & 1) === ((sendTo >> k) & 1)) {
@@ -64,7 +64,7 @@ function nhrRSCore(n, m, cur, reduceType, steps) {
     steps.push({
       title: `归约（距离 2^${k}）`,
       phase: 'reduce',
-      note: `rank i 发送到 rank (i+${d})，接收自 rank (i−${d}) 并归约`,
+      note: `rank i 发送到 rank (i−${d})，接收自 rank (i+${d}) 并归约`,
       edges,
       ranks: snapshotBlocks(cur, changed),
     })
@@ -72,7 +72,7 @@ function nhrRSCore(n, m, cur, reduceType, steps) {
   return cur
 }
 
-// 有向层次环收集（距离 …→2→1）
+// 有向层次环收集（顺时针，距离 …→2→1）
 function nhrAGCore(n, m, cur, steps) {
   const K = Math.floor(Math.log2(m))
   for (let k = K - 1; k >= 0; k--) {
