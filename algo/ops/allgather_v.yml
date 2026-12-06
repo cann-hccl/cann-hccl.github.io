@@ -1,33 +1,16 @@
 allgather_v:
 
   - rule:
-      op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 64]
-      bytes: (0, 8M]
+      ranks: "(1, 8]"
+      bytes: "(0, 1G]"
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
-    algo: AicpuAllGatherVSoleMesh
-    engine: AICPU_TS
-    executor: sole
-    stages:
-      - phase: all_gather
-        net_layer: 0
-        algo: mesh
-        template: InsTempAllGatherVMesh1D
-    note: "8p-64p 小数据量：单阶段 mesh(V)"
-
-  - rule:
-      op_expansion: CCU_SCHED
-      soc: [Ascend950PR, Ascend950DT]
-      ranks: (1, 64]
-      bytes: (0, 8M]
-      data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedAllGatherVSoleMesh
     engine: CCU_SCHED
     executor: sole
     stages:
       - phase: all_gather
-        net_layer: 0
+        level: 0
         algo: mesh
         template: CcuTempAllGatherVMesh1DMem2Mem
-    note: "8p-64p CCU 小数据量：单阶段 mesh(V)"
+    note: "无 reduce，无 dtype 限制"

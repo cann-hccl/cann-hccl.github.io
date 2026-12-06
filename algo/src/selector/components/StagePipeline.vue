@@ -1,32 +1,15 @@
 <script setup>
 import { computed } from 'vue'
-import { NET_LAYERS, PHASES, ALGOS, BRAND } from '../../common/meta.js'
+import { LEVEL_BY_ID, PHASES, ALGOS, BRAND } from '../../common/meta.js'
 
 const props = defineProps({
   rule: { type: Object, required: true },
 })
 
 const stages = computed(() => props.rule.stages || [])
-const executor = computed(() => props.rule.executor || 'sole')
 
-// 拓扑序时间片：parallel 时同 phase 的多个 stage 并行（归并为一组），否则每个 stage 各自串行。
-const steps = computed(() => {
-  const list = stages.value
-  if (!list.length) return []
-  if (executor.value === 'parallel') {
-    const groups = []
-    for (const st of list) {
-      const last = groups[groups.length - 1]
-      if (last?.length && last[0].phase === st.phase) last.push(st)
-      else groups.push([st])
-    }
-    return groups
-  }
-  return list.map((st) => [st])
-})
-
-function netLayerOf(v) {
-  return NET_LAYERS[v] || { label: v == null ? '—' : `net_layer ${v}`, color: BRAND.gray, soft: BRAND.bg }
+function levelOf(level) {
+  return LEVEL_BY_ID[level] || { id: level, label: `Level ${level}`, color: BRAND.gray, soft: BRAND.bg }
 }
 function phaseOf(phase) {
   return PHASES[phase] || phase || '—'
@@ -39,21 +22,14 @@ function algoOf(algo) {
 <template>
   <div class="pipeline">
     <div class="pipeline-row">
-      <template v-for="(group, gi) in steps" :key="gi">
-        <div class="step-group">
-          <article
-            v-for="(st, i) in group"
-            :key="i"
-            class="stage-card"
-            :style="{ '--lv-color': netLayerOf(st.net_layer).color, '--lv-soft': netLayerOf(st.net_layer).soft }"
-          >
-            <div class="stage-phase">{{ phaseOf(st.phase) }}</div>
-            <div class="stage-level">{{ netLayerOf(st.net_layer).label }}</div>
-            <div class="stage-algo">{{ algoOf(st.algo) }}</div>
-            <div class="stage-template" :class="{ empty: !st.template }">{{ st.template || '—' }}</div>
-          </article>
-        </div>
-        <div v-if="gi < steps.length - 1" class="step-arrow" aria-hidden="true">→</div>
+      <template v-for="(st, i) in stages" :key="i">
+        <article class="stage-card" :style="{ '--lv-color': levelOf(st.level).color, '--lv-soft': levelOf(st.level).soft }">
+          <div class="stage-level">{{ levelOf(st.level).label }}</div>
+          <div class="stage-phase">{{ phaseOf(st.phase) }}</div>
+          <div class="stage-algo">{{ algoOf(st.algo) }}</div>
+          <div class="stage-template" :class="{ empty: !st.template }">{{ st.template || '—' }}</div>
+        </article>
+        <div v-if="i < stages.length - 1" class="stage-arrow" aria-hidden="true">→</div>
       </template>
     </div>
   </div>
@@ -65,18 +41,13 @@ function algoOf(algo) {
 }
 .pipeline-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: stretch;
+  gap: 10px;
   overflow-x: auto;
   padding-bottom: 6px;
 }
-.step-group {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .stage-card {
+  flex: 0 0 auto;
   min-width: 190px;
   background: var(--white);
   border: 1px solid var(--line);
@@ -87,11 +58,6 @@ function algoOf(algo) {
   flex-direction: column;
   gap: 6px;
 }
-.stage-phase {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--black);
-}
 .stage-level {
   align-self: flex-start;
   font-size: 11px;
@@ -101,8 +67,13 @@ function algoOf(algo) {
   border-radius: 999px;
   padding: 2px 10px;
 }
+.stage-phase {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--black);
+}
 .stage-algo {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--blue);
 }
@@ -120,9 +91,10 @@ function algoOf(algo) {
   color: #aaa;
   font-style: italic;
 }
-.step-arrow {
-  flex: 0 0 auto;
+.stage-arrow {
+  align-self: center;
   font-size: 20px;
   color: var(--gray);
+  flex: 0 0 auto;
 }
 </style>
