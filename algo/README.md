@@ -11,7 +11,7 @@
 
 ### 算法选择策略（selector）
 
-- 选择框：产品类型 / 集群规模 / 展开模式 / 算子类型 / 数据类型 / 数据量 / 规约类型
+- 选择框：产品类型 / 展开模式 / 集群规模（rank 滑杆）/ 算子类型 / 规约类型 / 数据类型 / 数据量（滑杆）
 - 依据 `ops/*.yml` 做规则匹配（区间 `(a, b]`、数据类型 / reduce_op / op_expansion 等），命中后展示算法名、引擎、executor、模板与备注
 - netlayer 阶段管线图：按 `stage.net_layer`（`0`=Server 内 / `1`=Server 间 / `2`=SuperPod 间 / `0/1`=跨 Server 内+Server 间）与 `stage.algo` 绘制执行编排——`parallel` 时同 phase 的多个 stage 并行（纵向堆叠）、其余用 `→` 表示串行
 - 未命中时显示「未知算法」

@@ -21,7 +21,7 @@ reduce:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (960K, 64M]
+      bytes: (960K, 2G]
       data_type: [fp16, bf16, fp32, int8, int16, int32, fp64, int64, uint64]
       reduce_op: [sum, prod, min, max]
     algo: AicpuReduceSoleMeshTwoShot
@@ -37,10 +37,10 @@ reduce:
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
+      ranks: (8, 16]
       bytes: (0, 256K]
-      data_type: [fp16, bf16, fp32, int8, int16, int32, fp64, int64, uint64]
-      reduce_op: [sum, prod, min, max]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
     algo: AicpuReduceSoleMesh
     engine: AICPU_TS
     executor: sole
@@ -49,12 +49,12 @@ reduce:
         net_layer: 0
         algo: mesh
         template: ReduceMesh1D
-    note: "16p-64p 小数据量：单阶段 mesh 归约"
+    note: "16p 小数据量：单阶段 mesh 归约"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
+      ranks: (8, 16]
       bytes: (256K, 1M]
       data_type: [fp16, bf16, fp32, int8, int16, int32]
       reduce_op: [sum, min, max]
@@ -66,13 +66,13 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: ReduceNHR
-    note: "16p-64p 中数据量：单环 NHR 归约"
+    note: "16p 中数据量：单环 NHR 归约"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (1M, 64M]
+      ranks: (8, 16]
+      bytes: (1M, 2G]
       data_type: [fp16, bf16, fp32, int8, int16, int32]
       reduce_op: [sum, min, max]
     algo: AicpuReduceParallelMeshNHR
@@ -95,13 +95,122 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-64p 中数据量：两级并行 RS→AG"
+    note: "16p 中/大数据量：两级并行 RS→AG"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (0, 128K]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceSoleMesh
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce
+        net_layer: 0
+        algo: mesh
+        template: ReduceMesh1D
+    note: "32p 小数据量：单阶段 mesh 归约"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (128K, 2M]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce
+        net_layer: 0/1
+        algo: nhr
+        template: ReduceNHR
+    note: "32p 中数据量：单环 NHR 归约"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 32]
+      bytes: (2M, 2G]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "32p 中/大数据量：两级并行 RS→AG"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: reduce
+        net_layer: 0/1
+        algo: nhr
+        template: ReduceNHR
+    note: "64p 小数据量：单环 NHR 归约（无 SoleMesh）"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (8M, 2G]
+      data_type: [fp16, bf16, fp32, int8, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "64p 中/大数据量：两级并行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (8, 64]
-      bytes: (256K, 64M]
+      bytes: (0, 2G]
       data_type: [fp64, int64, uint64]
       reduce_op: [sum, prod, min, max]
     algo: AicpuReduceSequenceNHRAicpuReduceNHR
@@ -124,13 +233,13 @@ reduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p 64bit 中数据量：串行 RS→AG"
+    note: "16p-64p 64bit：串行 RS→AG（64bit 始终 Sequence）"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (8, 64]
-      bytes: (256K, 64M]
+      bytes: (0, 2G]
       data_type: [fp16, bf16, fp32, int8, int16, int32]
       reduce_op: prod
     algo: AicpuReduceSequenceNHRAicpuReduceNHR
@@ -153,7 +262,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p prod 中数据量：串行 RS→AG"
+    note: "16p-64p prod：串行 RS→AG（prod 始终 Sequence）"
 
   - rule:
       op_expansion: CCU_MS
@@ -209,8 +318,8 @@ reduce:
   - rule:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 64M]
+      ranks: (8, 32]
+      bytes: (0, 4M]
       data_type: [fp16, bf16, fp32, int16, int32]
       reduce_op: [sum, min, max]
     algo: CcuSchedReduceSoleNHR
@@ -221,4 +330,79 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: CcuTempReduceNHR1DMem2Mem
-    note: "16p-64p CCU 小数据量：单环 NHR 归约"
+    note: "16p-32p CCU 小数据量：单环 NHR 归约"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (4M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "16p-32p CCU 大数据量：回退 AICPU 两级并行 RS→AG"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 8M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: CcuSchedReduceSoleNHR
+    engine: CCU_SCHED
+    executor: sole
+    stages:
+      - phase: reduce
+        net_layer: 0/1
+        algo: nhr
+        template: CcuTempReduceNHR1DMem2Mem
+    note: "64p CCU 小数据量：单环 NHR 归约"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (8M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+      reduce_op: [sum, min, max]
+    algo: AicpuReduceParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: reduce_scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempReduceScatterMesh1D
+      - phase: reduce_scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempReduceScatterNHR
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "64p CCU 大数据量：回退 AICPU 两级并行 RS→AG"

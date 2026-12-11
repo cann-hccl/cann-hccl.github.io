@@ -4,7 +4,7 @@ allgather:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (0, 2M]
+      bytes: (0, 16M]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuAllGatherSoleMesh
     engine: AICPU_TS
@@ -20,7 +20,7 @@ allgather:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (2M, 8M]
+      bytes: (16M, 2G]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuAllGatherSoleMeshConcur
     engine: AICPU_TS
@@ -30,13 +30,13 @@ allgather:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p 中数据量：Concur 并发 mesh"
+    note: "8p 中/大数据量：Concur 并发 mesh"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 512K]
+      ranks: (8, 32]
+      bytes: (0, 8M]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuAllGatherSoleNHR
     engine: AICPU_TS
@@ -46,13 +46,13 @@ allgather:
         net_layer: 0/1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-64p 小数据量：单环 NHR 聚合"
+    note: "16p-32p 小数据量：单环 NHR 聚合"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (512K, 4M]
+      ranks: (8, 32]
+      bytes: (8M, 2G]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuAllGatherParallelMeshNHR
     engine: AICPU_TS
@@ -66,13 +66,49 @@ allgather:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-64p 中数据量：两级并行 AG"
+    note: "16p-32p 中/大数据量：两级并行 AG"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherSoleNHR
+    engine: AICPU_TS
+    executor: sole
+    stages:
+      - phase: all_gather
+        net_layer: 0/1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "64p 小数据量：单环 NHR 聚合"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuAllGatherParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: InsTempAllGatherMesh1D
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: InsTempAllGatherNHR
+    note: "64p 中/大数据量：两级并行 AG"
 
   - rule:
       op_expansion: CCU_MS
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (0, 2M]
+      bytes: (0, 16M]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuMSAllGatherSoleMesh
     engine: CCU_MS
@@ -88,7 +124,7 @@ allgather:
       op_expansion: CCU_MS
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (2M, 8M]
+      bytes: (16M, 2G]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: AicpuAllGatherSoleMeshConcur
     engine: AICPU_TS
@@ -98,13 +134,13 @@ allgather:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p CCU 中数据量：Concur 并发 mesh"
+    note: "8p CCU 中/大数据量：回退 AICPU Concur 并发 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (0, 2M]
+      bytes: (0, 16M]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedAllGatherSoleMesh
     engine: CCU_SCHED
@@ -120,7 +156,7 @@ allgather:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (2M, 8M]
+      bytes: (16M, 2G]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: AicpuAllGatherSoleMeshConcur
     engine: AICPU_TS
@@ -130,13 +166,13 @@ allgather:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p CCU 中数据量：Concur 并发 mesh"
+    note: "8p CCU 中/大数据量：回退 AICPU Concur 并发 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
       ranks: (8, 64]
-      bytes: (0, 128K]
+      bytes: (0, 1M]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedAllGatherSoleMesh
     engine: CCU_SCHED
@@ -152,7 +188,7 @@ allgather:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
       ranks: (8, 64]
-      bytes: (128K, 4M]
+      bytes: (1M, 64M]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedAllGatherSequenceMeshMesh
     engine: CCU_SCHED
@@ -167,3 +203,23 @@ allgather:
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
     note: "16p-64p CCU 中数据量：串行 mesh→mesh"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 64]
+      bytes: (64M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedAllGatherParallelMeshNHR
+    engine: CCU_SCHED
+    executor: parallel
+    stages:
+      - phase: all_gather
+        net_layer: 0
+        algo: mesh
+        template: CcuTempAllGatherMesh1DMem2Mem
+      - phase: all_gather
+        net_layer: 1
+        algo: nhr
+        template: CcuTempAllGatherNHR1DMem2Mem
+    note: "16p-64p CCU 大数据量：两级并行 AG"

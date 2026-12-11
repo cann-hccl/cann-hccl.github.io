@@ -66,6 +66,20 @@ export function deriveOptions(op) {
   const opExpansions = uniq(rules.map((r) => r.rule?.op_expansion).filter((t) => t != null))
   const hasBytes = rules.some((r) => r.rule?.bytes != null && r.rule.bytes !== 'NA')
 
+  // 拖动上限：取该算子规则里最大的 ranks / bytes 上界
+  const rankMax = rules
+    .map((r) => r.rule?.ranks)
+    .filter((s) => s != null && s !== 'NA')
+    .map(parseInterval)
+    .filter(Boolean)
+    .reduce((m, it) => Math.max(m, it.hi), 1)
+  const byteMax = rules
+    .map((r) => r.rule?.bytes)
+    .filter((s) => s != null && s !== 'NA')
+    .map(parseInterval)
+    .filter(Boolean)
+    .reduce((m, it) => Math.max(m, it.hi), 0)
+
   return {
     socs: uniq(Object.keys(SOC_LABELS).filter((s) => socs.includes(s))).concat(
       socs.filter((s) => !(s in SOC_LABELS)),
@@ -82,22 +96,39 @@ export function deriveOptions(op) {
     hasData: dataTypes.length > 0,
     hasBytes,
     hasReduceOp: reduceOps.length > 0,
+    maxRanks: rankMax,
+    maxBytes: byteMax,
   }
 }
 
-// 匹配：返回 { rule } 或 { rule: null }
-export function matchRule(op, { soc, dataType, ranks, bytes, reduceOp, opExpansion }) {
+// CCU 候选链（见 ops/README.md）：CCU_MS 16p+ 落 CCU_SCHED；int8/64bit/prod 回退 AICPU
+const EXPANSION_FALLBACK = {
+  CCU_MS: ['CCU_MS', 'CCU_SCHED', 'AI_CPU'],
+  CCU_SCHED: ['CCU_SCHED', 'AI_CPU'],
+}
+
+function matchOne(op, input, opExpansion) {
   const rules = RULES[op]
-  if (!rules?.length) return { rule: null }
+  if (!rules?.length) return null
   for (const r of rules) {
     const c = r.rule || {}
-    if (!inList(soc, c.soc)) continue
+    if (!inList(input.soc, c.soc)) continue
     if (c.op_expansion != null && !inList(opExpansion, c.op_expansion)) continue
-    if (c.data_type != null && !inList(dataType, c.data_type)) continue
-    if (c.ranks != null && !inInterval(ranks, c.ranks)) continue
-    if (c.bytes != null && !inInterval(bytes, c.bytes)) continue
-    if (c.reduce_op != null && !inList(reduceOp, c.reduce_op)) continue
-    return { rule: r }
+    if (c.data_type != null && !inList(input.dataType, c.data_type)) continue
+    if (c.ranks != null && !inInterval(input.ranks, c.ranks)) continue
+    if (c.bytes != null && !inInterval(input.bytes, c.bytes)) continue
+    if (c.reduce_op != null && !inList(input.reduceOp, c.reduce_op)) continue
+    return r
+  }
+  return null
+}
+
+// 匹配：返回 { rule } 或 { rule: null }；首个命中者胜，CCU 展开按候选链逐级回退。
+export function matchRule(op, { soc, dataType, ranks, bytes, reduceOp, opExpansion }) {
+  const chain = EXPANSION_FALLBACK[opExpansion] || [opExpansion]
+  for (const exp of chain) {
+    const rule = matchOne(op, { soc, dataType, ranks, bytes, reduceOp }, exp)
+    if (rule) return { rule }
   }
   return { rule: null }
 }

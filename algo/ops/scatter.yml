@@ -4,7 +4,7 @@ scatter:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (0, 8M]
+      bytes: (0, 2G]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuScatterSoleMesh
     engine: AICPU_TS
@@ -14,13 +14,13 @@ scatter:
         net_layer: 0
         algo: mesh
         template: InsTempScatterMesh1D
-    note: "8p 小数据量：单阶段 mesh 散射"
+    note: "8p 全数据量：单阶段 mesh 散射"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (0, 16K]
+      ranks: (8, 16]
+      bytes: (0, 256K]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuScatterSoleNHR
     engine: AICPU_TS
@@ -30,13 +30,13 @@ scatter:
         net_layer: 0/1
         algo: nhr
         template: InsTempScatterNHR
-    note: "16p-64p 小数据量：单环 NHR 散射"
+    note: "16p 小数据量：单环 NHR 散射"
 
   - rule:
       op_expansion: AI_CPU
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
-      bytes: (16K, 4M]
+      ranks: (8, 16]
+      bytes: (256K, 2G]
       data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
     algo: AicpuScatterParallelMeshNHR
     engine: AICPU_TS
@@ -50,13 +50,33 @@ scatter:
         net_layer: 1
         algo: nhr
         template: InsTempScatterNHR
-    note: "16p-64p 中数据量：两级并行 scatter"
+    note: "16p 中/大数据量：两级并行 scatter"
+
+  - rule:
+      op_expansion: AI_CPU
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (16, 64]
+      bytes: (0, 2G]
+      data_type: [fp16, bf16, fp32, fp64, int8, int16, int32, int64, uint64]
+    algo: AicpuScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempScatterMesh1D
+      - phase: scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempScatterNHR
+    note: "32p-64p 全数据量：两级并行 scatter（无 SoleNHR）"
 
   - rule:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
       ranks: (1, 8]
-      bytes: (0, 8M]
+      bytes: (0, 2G]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedScatterSoleMesh
     engine: CCU_SCHED
@@ -66,12 +86,12 @@ scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempScatterMesh1D
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "8p CCU 全数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
       soc: [Ascend950PR, Ascend950DT]
-      ranks: (8, 64]
+      ranks: (8, 32]
       bytes: (0, 4M]
       data_type: [fp16, bf16, fp32, int16, int32]
     algo: CcuSchedScatterParallelMeshNHR
@@ -86,4 +106,64 @@ scatter:
         net_layer: 1
         algo: nhr
         template: CcuTempScatterNHR1DMem2Mem
-    note: "16p-64p CCU 小数据量：两级并行 scatter"
+    note: "16p-32p CCU 小数据量：两级并行 scatter"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (8, 32]
+      bytes: (4M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempScatterMesh1D
+      - phase: scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempScatterNHR
+    note: "16p-32p CCU 大数据量：回退 AICPU 两级并行 scatter"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (0, 16M]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: CcuSchedScatterParallelMeshNHR
+    engine: CCU_SCHED
+    executor: parallel
+    stages:
+      - phase: scatter
+        net_layer: 0
+        algo: mesh
+        template: CcuTempScatterMesh1D
+      - phase: scatter
+        net_layer: 1
+        algo: nhr
+        template: CcuTempScatterNHR1DMem2Mem
+    note: "64p CCU 小数据量：两级并行 scatter"
+
+  - rule:
+      op_expansion: CCU_SCHED
+      soc: [Ascend950PR, Ascend950DT]
+      ranks: (32, 64]
+      bytes: (16M, 2G]
+      data_type: [fp16, bf16, fp32, int16, int32]
+    algo: AicpuScatterParallelMeshNHR
+    engine: AICPU_TS
+    executor: parallel
+    stages:
+      - phase: scatter
+        net_layer: 0
+        algo: mesh
+        template: InsTempScatterMesh1D
+      - phase: scatter
+        net_layer: 1
+        algo: nhr
+        template: InsTempScatterNHR
+    note: "64p CCU 大数据量：回退 AICPU 两级并行 scatter"

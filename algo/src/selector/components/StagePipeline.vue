@@ -107,18 +107,21 @@ function algoOf(algo) {
   color: var(--blue);
 }
 .stage-template {
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 800;
   font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  color: var(--gray);
+  color: var(--black);
   background: var(--bg);
   border: 1px solid var(--line);
+  border-left: 3px solid var(--lv-color);
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 5px 8px;
   word-break: break-all;
 }
 .stage-template.empty {
   color: #aaa;
   font-style: italic;
+  font-weight: 400;
 }
 .step-arrow {
   flex: 0 0 auto;
