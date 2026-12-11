@@ -15,7 +15,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterMesh1D
-    note: "8p 小数据量：单阶段 mesh 归约散射"
+    note: "小数据量：单阶段 mesh 归约散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -32,7 +32,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh_chunk
         template: InsTempReduceScatterMesh1DMeshChunk
-    note: "8p 中/大数据量：分块 mesh 归约散射（1G chunk）"
+    note: "中/大数据量：分块 mesh 归约散射（1G chunk）"
 
   - rule:
       op_expansion: AI_CPU
@@ -49,7 +49,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterMesh1D
-    note: "8p 64bit：单阶段 mesh 归约散射"
+    note: "64bit：单阶段 mesh 归约散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -66,7 +66,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterMesh1D
-    note: "8p prod：单阶段 mesh 归约散射"
+    note: "prod：单阶段 mesh 归约散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -83,7 +83,7 @@ reduce_scatter:
         net_layer: 0/1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "16p-32p 小数据量：单环 NHR 归约散射"
+    note: "小数据量：单环 NHR 归约散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -104,7 +104,7 @@ reduce_scatter:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "16p-32p 中/大数据量：两级并行 RS"
+    note: "中/大数据量：两级并行 RS"
 
   - rule:
       op_expansion: AI_CPU
@@ -121,7 +121,7 @@ reduce_scatter:
         net_layer: 0/1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "64p 小数据量：单环 NHR 归约散射"
+    note: "小数据量：单环 NHR 归约散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -142,7 +142,7 @@ reduce_scatter:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "64p 中/大数据量：两级并行 RS"
+    note: "中/大数据量：两级并行 RS"
 
   - rule:
       op_expansion: AI_CPU
@@ -163,7 +163,7 @@ reduce_scatter:
         net_layer: 1
         algo: nhr_reduce
         template: InsTempReduceScatterAicpuReduceNHRPcie
-    note: "16p-64p 64bit：串行 RS（64bit 不走 NHR）"
+    note: "64bit：串行 RS（64bit 不走 NHR）"
 
   - rule:
       op_expansion: AI_CPU
@@ -184,7 +184,7 @@ reduce_scatter:
         net_layer: 1
         algo: nhr_reduce
         template: InsTempReduceScatterAicpuReduceNHRPcie
-    note: "16p-64p prod：串行 RS（prod 不走 NHR）"
+    note: "prod：串行 RS（prod 不走 NHR）"
 
   - rule:
       op_expansion: CCU_MS
@@ -201,7 +201,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceScatterMesh1D
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -218,7 +218,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -235,7 +235,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh_chunk
         template: InsTempReduceScatterMesh1DMeshChunk
-    note: "8p CCU 中/大数据量：回退 AICPU 分块 mesh"
+    note: "CCU 中/大数据量：回退 AICPU 分块 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -252,7 +252,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "16p-32p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -273,7 +273,7 @@ reduce_scatter:
         net_layer: 1
         algo: mesh
         template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "16p-32p CCU 中数据量：串行 mesh→mesh（中段 Aicpu SoleNHR 过渡）"
+    note: "CCU 中数据量：串行 mesh→mesh（中段 Aicpu SoleNHR 过渡）"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -294,7 +294,7 @@ reduce_scatter:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "16p-32p CCU 大数据量：回退 AICPU 两级并行 RS"
+    note: "CCU 大数据量：回退 AICPU 两级并行 RS"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -311,7 +311,7 @@ reduce_scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "64p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -332,7 +332,7 @@ reduce_scatter:
         net_layer: 1
         algo: mesh
         template: CcuTempReduceScatterMesh1DMem2Mem
-    note: "64p CCU 中数据量：串行 mesh→mesh（中段 Aicpu SoleNHR 过渡）"
+    note: "CCU 中数据量：串行 mesh→mesh（中段 Aicpu SoleNHR 过渡）"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -353,4 +353,4 @@ reduce_scatter:
         net_layer: 1
         algo: nhr
         template: InsTempReduceScatterNHR
-    note: "64p CCU 大数据量：回退 AICPU 两级并行 RS"
+    note: "CCU 大数据量：回退 AICPU 两级并行 RS"

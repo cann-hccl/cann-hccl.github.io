@@ -14,4 +14,4 @@ send:
         net_layer: 0
         algo: host
         template: InsSendExecutor
-    note: "8p-64p：host 直发"
+    note: "host 直发"

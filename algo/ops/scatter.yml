@@ -14,7 +14,7 @@ scatter:
         net_layer: 0
         algo: mesh
         template: InsTempScatterMesh1D
-    note: "8p 全数据量：单阶段 mesh 散射"
+    note: "全数据量：单阶段 mesh 散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -30,7 +30,7 @@ scatter:
         net_layer: 0/1
         algo: nhr
         template: InsTempScatterNHR
-    note: "16p 小数据量：单环 NHR 散射"
+    note: "小数据量：单环 NHR 散射"
 
   - rule:
       op_expansion: AI_CPU
@@ -50,7 +50,7 @@ scatter:
         net_layer: 1
         algo: nhr
         template: InsTempScatterNHR
-    note: "16p 中/大数据量：两级并行 scatter"
+    note: "中/大数据量：两级并行 scatter"
 
   - rule:
       op_expansion: AI_CPU
@@ -70,7 +70,7 @@ scatter:
         net_layer: 1
         algo: nhr
         template: InsTempScatterNHR
-    note: "32p-64p 全数据量：两级并行 scatter（无 SoleNHR）"
+    note: "全数据量：两级并行 scatter（无 SoleNHR）"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -86,7 +86,7 @@ scatter:
         net_layer: 0
         algo: mesh
         template: CcuTempScatterMesh1D
-    note: "8p CCU 全数据量：单阶段 mesh"
+    note: "CCU 全数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -106,7 +106,7 @@ scatter:
         net_layer: 1
         algo: nhr
         template: CcuTempScatterNHR1DMem2Mem
-    note: "16p-32p CCU 小数据量：两级并行 scatter"
+    note: "CCU 小数据量：两级并行 scatter"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -126,7 +126,7 @@ scatter:
         net_layer: 1
         algo: nhr
         template: InsTempScatterNHR
-    note: "16p-32p CCU 大数据量：回退 AICPU 两级并行 scatter"
+    note: "CCU 大数据量：回退 AICPU 两级并行 scatter"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -146,7 +146,7 @@ scatter:
         net_layer: 1
         algo: nhr
         template: CcuTempScatterNHR1DMem2Mem
-    note: "64p CCU 小数据量：两级并行 scatter"
+    note: "CCU 小数据量：两级并行 scatter"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -166,4 +166,4 @@ scatter:
         net_layer: 1
         algo: nhr
         template: InsTempScatterNHR
-    note: "64p CCU 大数据量：回退 AICPU 两级并行 scatter"
+    note: "CCU 大数据量：回退 AICPU 两级并行 scatter"

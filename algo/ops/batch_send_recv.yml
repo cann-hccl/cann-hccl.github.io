@@ -14,4 +14,4 @@ batch_send_recv:
         net_layer: 0
         algo: host
         template: InsV2BatchSendRecvExecutor
-    note: "8p-64p：host 批量收发"
+    note: "host 批量收发"

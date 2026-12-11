@@ -15,7 +15,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllReduceMesh1DOneShot
-    note: "8p 小数据量：OneShot 单阶段全归约"
+    note: "小数据量：OneShot 单阶段全归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -32,7 +32,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllReduceMesh1DTwoShot
-    note: "8p 中数据量：TwoShot 双阶段 RS→AG"
+    note: "中数据量：TwoShot 双阶段 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -53,7 +53,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p 大数据量：Concur 并发 RS∥AG"
+    note: "大数据量：Concur 并发 RS∥AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -70,7 +70,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllReduceMesh1DOneShot
-    note: "8p 64bit 小数据量：OneShot 单阶段全归约"
+    note: "64bit 小数据量：OneShot 单阶段全归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -87,7 +87,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllReduceMesh1DTwoShot
-    note: "8p 64bit 中/大数据量：TwoShot 双阶段 RS→AG"
+    note: "64bit 中/大数据量：TwoShot 双阶段 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -104,7 +104,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllReduceMesh1DTwoShot
-    note: "8p prod：TwoShot 双阶段 RS→AG"
+    note: "prod：TwoShot 双阶段 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -121,7 +121,7 @@ allreduce:
         net_layer: 0/1
         algo: nhr
         template: InsTempAllReduceNHR
-    note: "16p-64p 小数据量：单环 NHR RS→AG"
+    note: "小数据量：单环 NHR RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -150,7 +150,7 @@ allreduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-64p 大数据量：两级并行 RS→AG"
+    note: "大数据量：两级并行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -179,7 +179,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p 64bit：串行 RS→AG"
+    note: "64bit：串行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -208,7 +208,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p prod：串行 RS→AG"
+    note: "prod：串行 RS→AG"
 
   - rule:
       op_expansion: CCU_MS
@@ -225,7 +225,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMesh1DOneShot
-    note: "8p CCU 小数据量：OneShot 单阶段"
+    note: "CCU 小数据量：OneShot 单阶段"
 
   - rule:
       op_expansion: CCU_MS
@@ -242,7 +242,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMesh1D
-    note: "8p CCU 中数据量：单阶段 mesh"
+    note: "CCU 中数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_MS
@@ -263,7 +263,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p CCU 大数据量：Concur 并发 RS∥AG"
+    note: "CCU 大数据量：Concur 并发 RS∥AG"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -280,7 +280,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -301,7 +301,7 @@ allreduce:
         net_layer: 0
         algo: mesh_concur
         template: InsTempAllGatherMesh1D1DZAxisDetour
-    note: "8p CCU 大数据量：回退 AICPU Concur 并发 RS∥AG"
+    note: "CCU 大数据量：回退 AICPU Concur 并发 RS∥AG"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -318,7 +318,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
-    note: "16p-32p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -339,7 +339,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
-    note: "16p-32p CCU 中数据量：串行 RS→AG(mesh)"
+    note: "CCU 中数据量：串行 RS→AG(mesh)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -356,7 +356,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllReduceMeshMem2Mem1D
-    note: "64p CCU 小数据量：单阶段 mesh（SoleMesh 段更窄）"
+    note: "CCU 小数据量：单阶段 mesh（SoleMesh 段更窄）"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -377,7 +377,7 @@ allreduce:
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherMesh1DMem2Mem
-    note: "64p CCU 中数据量：串行 RS→AG(mesh)"
+    note: "CCU 中数据量：串行 RS→AG(mesh)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -406,4 +406,4 @@ allreduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-64p CCU 大数据量：回退 AICPU 两级并行 RS→AG"
+    note: "CCU 大数据量：回退 AICPU 两级并行 RS→AG"

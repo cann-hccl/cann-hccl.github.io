@@ -14,7 +14,7 @@ allgather_v:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherVMesh1D
-    note: "8p-64p 全数据量：单阶段 mesh(V)"
+    note: "全数据量：单阶段 mesh(V)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -30,4 +30,4 @@ allgather_v:
         net_layer: 0
         algo: mesh
         template: CcuTempAllGatherVMesh1DMem2Mem
-    note: "8p-64p CCU 全数据量：单阶段 mesh(V)"
+    note: "CCU 全数据量：单阶段 mesh(V)"

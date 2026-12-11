@@ -14,4 +14,4 @@ recv:
         net_layer: 0
         algo: host
         template: InsRecvExecutor
-    note: "8p-64p：host 直收"
+    note: "host 直收"

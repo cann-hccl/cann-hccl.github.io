@@ -14,7 +14,7 @@ alltoall_vc:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "8p-64p 全数据量：全交换(VC)"
+    note: "全数据量：全交换(VC)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -30,7 +30,7 @@ alltoall_vc:
         net_layer: 0
         algo: mesh
         template: CcuTempAlltoAllVMesh1D
-    note: "8p CCU 全数据量：单阶段 mesh(VC)"
+    note: "CCU 全数据量：单阶段 mesh(VC)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -46,4 +46,4 @@ alltoall_vc:
         net_layer: 1
         algo: nhr_multilink
         template: CcuTempAlltoAllVMesh1D2Die
-    note: "16p-64p CCU 全数据量：多链 2die(VC)"
+    note: "CCU 全数据量：多链 2die(VC)"

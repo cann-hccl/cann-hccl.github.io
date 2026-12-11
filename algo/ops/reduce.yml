@@ -15,7 +15,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: ReduceMesh1D
-    note: "8p 小数据量：单阶段 mesh 归约"
+    note: "小数据量：单阶段 mesh 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -32,7 +32,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: ReduceMesh1DTwoShot
-    note: "8p 中数据量：双阶段 RS→AG 归约"
+    note: "中数据量：双阶段 RS→AG 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -49,7 +49,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: ReduceMesh1D
-    note: "16p 小数据量：单阶段 mesh 归约"
+    note: "小数据量：单阶段 mesh 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -66,7 +66,7 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: ReduceNHR
-    note: "16p 中数据量：单环 NHR 归约"
+    note: "中数据量：单环 NHR 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -95,7 +95,7 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p 中/大数据量：两级并行 RS→AG"
+    note: "中/大数据量：两级并行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -112,7 +112,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: ReduceMesh1D
-    note: "32p 小数据量：单阶段 mesh 归约"
+    note: "小数据量：单阶段 mesh 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -129,7 +129,7 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: ReduceNHR
-    note: "32p 中数据量：单环 NHR 归约"
+    note: "中数据量：单环 NHR 归约"
 
   - rule:
       op_expansion: AI_CPU
@@ -158,7 +158,7 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "32p 中/大数据量：两级并行 RS→AG"
+    note: "中/大数据量：两级并行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -175,7 +175,7 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: ReduceNHR
-    note: "64p 小数据量：单环 NHR 归约（无 SoleMesh）"
+    note: "小数据量：单环 NHR 归约（无 SoleMesh）"
 
   - rule:
       op_expansion: AI_CPU
@@ -204,7 +204,7 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "64p 中/大数据量：两级并行 RS→AG"
+    note: "中/大数据量：两级并行 RS→AG"
 
   - rule:
       op_expansion: AI_CPU
@@ -233,7 +233,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p 64bit：串行 RS→AG（64bit 始终 Sequence）"
+    note: "64bit：串行 RS→AG（64bit 始终 Sequence）"
 
   - rule:
       op_expansion: AI_CPU
@@ -262,7 +262,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: InsTempAllGatherMesh1D
-    note: "16p-64p prod：串行 RS→AG（prod 始终 Sequence）"
+    note: "prod：串行 RS→AG（prod 始终 Sequence）"
 
   - rule:
       op_expansion: CCU_MS
@@ -279,7 +279,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceMesh1D
-    note: "8p CCU 小数据量：单阶段 mesh"
+    note: "CCU 小数据量：单阶段 mesh"
 
   - rule:
       op_expansion: CCU_MS
@@ -296,7 +296,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceMesh1DTwoShotMem2Mem
-    note: "8p CCU 中数据量：双阶段归约"
+    note: "CCU 中数据量：双阶段归约"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -313,7 +313,7 @@ reduce:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceMesh1DTwoShotMem2Mem
-    note: "8p CCU 小数据量：双阶段归约"
+    note: "CCU 小数据量：双阶段归约"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -330,7 +330,7 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: CcuTempReduceNHR1DMem2Mem
-    note: "16p-32p CCU 小数据量：单环 NHR 归约"
+    note: "CCU 小数据量：单环 NHR 归约"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -359,7 +359,7 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "16p-32p CCU 大数据量：回退 AICPU 两级并行 RS→AG"
+    note: "CCU 大数据量：回退 AICPU 两级并行 RS→AG"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -376,7 +376,7 @@ reduce:
         net_layer: 0/1
         algo: nhr
         template: CcuTempReduceNHR1DMem2Mem
-    note: "64p CCU 小数据量：单环 NHR 归约"
+    note: "CCU 小数据量：单环 NHR 归约"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -405,4 +405,4 @@ reduce:
         net_layer: 1
         algo: nhr
         template: InsTempAllGatherNHR
-    note: "64p CCU 大数据量：回退 AICPU 两级并行 RS→AG"
+    note: "CCU 大数据量：回退 AICPU 两级并行 RS→AG"

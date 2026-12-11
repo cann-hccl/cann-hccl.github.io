@@ -15,7 +15,7 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterVMesh1D
-    note: "8p 小数据量：单阶段 mesh(V)"
+    note: "小数据量：单阶段 mesh(V)"
 
   - rule:
       op_expansion: AI_CPU
@@ -32,7 +32,7 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh_chunk
         template: InsTempReduceScatterVMesh1DMeshChunk
-    note: "8p 大数据量：分块 mesh(V)（Chunk 仅 1 层 8p）"
+    note: "大数据量：分块 mesh(V)（Chunk 仅 1 层 8p）"
 
   - rule:
       op_expansion: AI_CPU
@@ -49,7 +49,7 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterVMesh1D
-    note: "16p-64p 全数据量：单阶段 mesh(V)（无 Chunk，始终 SoleMesh）"
+    note: "全数据量：单阶段 mesh(V)（无 Chunk，始终 SoleMesh）"
 
   - rule:
       op_expansion: AI_CPU
@@ -66,7 +66,7 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterVMesh1D
-    note: "8p-64p 64bit：单阶段 mesh(V)"
+    note: "64bit：单阶段 mesh(V)"
 
   - rule:
       op_expansion: AI_CPU
@@ -83,7 +83,7 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh
         template: InsTempReduceScatterVMesh1D
-    note: "8p-64p prod：单阶段 mesh(V)"
+    note: "prod：单阶段 mesh(V)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -100,4 +100,4 @@ reduce_scatter_v:
         net_layer: 0
         algo: mesh
         template: CcuTempReduceScatterVMesh1DMem2Mem
-    note: "8p-64p CCU 全数据量：单阶段 mesh(V)"
+    note: "CCU 全数据量：单阶段 mesh(V)"
