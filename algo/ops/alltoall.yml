@@ -14,7 +14,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "小数据量：单通道 mesh 全交换"
+    note: "单通道 mesh 全交换"
 
   - rule:
       op_expansion: AI_CPU
@@ -30,7 +30,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "中/大数据量：多通道 mesh 全交换"
+    note: "多通道 mesh 全交换"
 
   - rule:
       op_expansion: AI_CPU
@@ -46,7 +46,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "小数据量：单通道 mesh 全交换"
+    note: "单通道 mesh 全交换"
 
   - rule:
       op_expansion: AI_CPU
@@ -62,7 +62,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "中/大数据量：多通道 mesh 全交换"
+    note: "多通道 mesh 全交换"
 
   - rule:
       op_expansion: AI_CPU
@@ -78,7 +78,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "小数据量：单通道 mesh 全交换"
+    note: "单通道 mesh 全交换"
 
   - rule:
       op_expansion: AI_CPU
@@ -94,7 +94,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "中/大数据量：多通道 mesh 全交换"
+    note: "多通道 mesh 全交换"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -110,7 +110,7 @@ alltoall:
         net_layer: 0
         algo: mesh
         template: CcuTempAlltoAllMesh1D
-    note: "CCU 全数据量：单阶段 mesh 全交换（大数据量回退 AICPU）"
+    note: "CCU SoleMesh(大数据量回退 AICPU)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -126,4 +126,4 @@ alltoall:
         net_layer: 1
         algo: nhr_multilink
         template: CcuTempAllToAllMesh1D2Die
-    note: "CCU 全数据量：多链 2die 全交换（大数据量回退 AICPU）"
+    note: "CCU MultiLink"

@@ -11,7 +11,7 @@ batch_send_recv:
     executor: sole
     stages:
       - phase: batch_send_recv
-        net_layer: 0
+        net_layer: 0/1
         algo: host
         template: InsV2BatchSendRecvExecutor
     note: "host 批量收发"

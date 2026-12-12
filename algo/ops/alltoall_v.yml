@@ -11,10 +11,10 @@ alltoall_v:
     executor: sole
     stages:
       - phase: alltoall
-        net_layer: 0
+        net_layer: 0/1
         algo: mesh
         template: InsTempAlltoAllVMesh1D
-    note: "全数据量：全交换(V)"
+    note: "全交换(V)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -30,7 +30,7 @@ alltoall_v:
         net_layer: 0
         algo: mesh
         template: CcuTempAlltoAllVMesh1D
-    note: "CCU 全数据量：单阶段 mesh(V)"
+    note: "CCU 单阶段 mesh(V)"
 
   - rule:
       op_expansion: CCU_SCHED
@@ -43,7 +43,7 @@ alltoall_v:
     executor: sole
     stages:
       - phase: alltoall
-        net_layer: 1
+        net_layer: 0/1
         algo: nhr_multilink
         template: CcuTempAlltoAllVMesh1D2Die
-    note: "CCU 全数据量：多链 2die(V)"
+    note: "CCU 多链 2die(V)"

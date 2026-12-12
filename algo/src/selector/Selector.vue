@@ -4,18 +4,17 @@ import { OPS_ORDERED, deriveOptions, matchRule } from './rules.js'
 import { SOC_LABELS, DTYPE_LABELS, REDUCE_OP_LABELS, OP_EXPANSION_LABELS, OP_LABELS } from '../common/meta.js'
 import StagePipeline from './components/StagePipeline.vue'
 
-// 输入状态
 const soc = ref('Ascend950DT')
 const opExpansion = ref('AI_CPU')
 const op = ref('allreduce')
 const dataType = ref('fp32')
 const ranks = ref(16)
-const bytes = ref(16 * 1024 * 1024) // 16 MB
+const bytes = ref(16 * 1024 * 1024)
 const reduceOp = ref('sum')
 
 const options = computed(() => deriveOptions(op.value))
 
-// 分段滑杆：离散档位，段间距非均匀（小值密集、大值拉开）
+// 离散档位，非均匀间距
 function nearestIndex(stops, value) {
   let best = 0
   let bd = Infinity
@@ -29,7 +28,7 @@ function nearestIndex(stops, value) {
   return best
 }
 
-// 集群规模分段（值 + 位置%）：小规模密集、大规模拉开
+// 集群规模档位
 const rankStops = computed(() =>
   [
     { value: 2, pct: 0 },
@@ -49,7 +48,7 @@ const rankIndex = computed({
   },
 })
 
-// 数据量分段（值 + 位置%）：B/KB 压缩、MB/GB 拉开
+// 数据量档位
 const bytesStops = computed(() => {
   const max = options.value.maxBytes
   const kb = 1024
@@ -77,7 +76,7 @@ const bytesIndex = computed({
   },
 })
 
-// 当前段位置（自定义轨道/拇指用）
+// 轨道/拇指位置
 const rankPct = computed(() => rankStops.value[rankIndex.value]?.pct ?? 0)
 const bytesPct = computed(() => bytesStops.value[bytesIndex.value]?.pct ?? 0)
 
@@ -92,13 +91,10 @@ const result = computed(() =>
   }),
 )
 
-// 回退：选了 CCU_* 展开但实际落点引擎非其原生引擎
-const FALLBACK_ENGINE = { CCU_MS: 'CCU_MS', CCU_SCHED: 'CCU_SCHED' }
+// CCU 展开回退到非原生引擎
 const fallback = computed(() => {
   const r = result.value.rule
-  if (!r) return false
-  const want = FALLBACK_ENGINE[opExpansion.value]
-  return want ? r.engine !== want : false
+  return !!r && opExpansion.value.startsWith('CCU_') && r.engine !== opExpansion.value
 })
 
 function fmtBytes(n) {
@@ -115,7 +111,89 @@ function fmtBytes(n) {
   return `${s}${units[i]}`
 }
 
-// 切换算子：重置各维度并夹紧到该算子的可用范围
+// 失焦/回车提交：解析 → 夹紧 → 吸附
+const rankDraft = ref('16')
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
+const BYTE_UNIT_FACTOR = {
+  B: 1,
+  KB: 1024,
+  MB: 1024 ** 2,
+  GB: 1024 ** 3,
+  TB: 1024 ** 4,
+}
+
+// bytes 为规范值，单位取能整除的最大单位
+const byteNum = ref('16')
+const byteUnit = ref('MB')
+
+const byteUnits = computed(() => BYTE_UNITS.filter((u) => BYTE_UNIT_FACTOR[u] <= options.value.maxBytes))
+
+// 宽度随内容自适应（1 字符 ≈ 1ch）
+const rankInputCh = computed(() => Math.max(rankDraft.value.length, 1))
+const byteInputCh = computed(() => Math.max(byteNum.value.length, 1))
+
+function naturalByteUnit(v) {
+  for (let i = BYTE_UNITS.length - 1; i >= 0; i--) {
+    if (v % BYTE_UNIT_FACTOR[BYTE_UNITS[i]] === 0) return BYTE_UNITS[i]
+  }
+  return 'B'
+}
+
+function fmtByteNum(v, unit) {
+  const n = v / BYTE_UNIT_FACTOR[unit]
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '')
+}
+
+function syncByteFields() {
+  byteUnit.value = naturalByteUnit(bytes.value)
+  byteNum.value = fmtByteNum(bytes.value, byteUnit.value)
+}
+
+function commitRank() {
+  const n = parseInt(rankDraft.value, 10)
+  if (!Number.isFinite(n)) {
+    rankDraft.value = String(ranks.value)
+    return
+  }
+  const clamped = Math.min(Math.max(n, 2), options.value.maxRanks)
+  ranks.value = rankStops.value[nearestIndex(rankStops.value, clamped)].value
+  rankDraft.value = String(ranks.value)
+}
+
+function setBytes(raw) {
+  const clamped = Math.min(Math.max(raw, 1), options.value.maxBytes)
+  bytes.value = bytesStops.value[nearestIndex(bytesStops.value, clamped)].value
+}
+
+function commitByteNum() {
+  const n = parseFloat(byteNum.value)
+  if (!Number.isFinite(n)) {
+    syncByteFields()
+    return
+  }
+  setBytes(n * BYTE_UNIT_FACTOR[byteUnit.value])
+}
+
+function onByteUnitChange(e) {
+  const u = e.target.value
+  const n = parseFloat(byteNum.value)
+  if (!Number.isFinite(n)) {
+    syncByteFields()
+    return
+  }
+  setBytes(n * BYTE_UNIT_FACTOR[u])
+}
+
+// 拖动后同步草稿
+watch(ranks, (v) => {
+  rankDraft.value = String(v)
+}, { immediate: true })
+watch(bytes, () => {
+  syncByteFields()
+}, { immediate: true })
+
+// 切换算子后夹紧各维度
 watch(op, () => {
   const o = deriveOptions(op.value)
   if (!o.socs.includes(soc.value)) soc.value = o.socs[0]
@@ -164,7 +242,10 @@ watch(op, () => {
                   <span class="slider-thumb" :style="{ left: rankPct + '%' }"></span>
                   <input v-model.number="rankIndex" type="range" min="0" :max="rankStops.length - 1" step="1" />
                 </span>
-                <span class="slider-val">{{ ranks }}p</span>
+                <span class="slider-val">
+                  <input v-model="rankDraft" class="val-input" type="text" inputmode="numeric" :style="{ width: rankInputCh + 'ch' }" @blur="commitRank" @keyup.enter="$event.target.blur()" />
+                  <span class="val-unit">p</span>
+                </span>
               </span>
               <span class="slider-scale">
                 <span class="tick" style="left: 0%">2p</span>
@@ -205,7 +286,14 @@ watch(op, () => {
                   <span class="slider-thumb" :style="{ left: bytesPct + '%' }"></span>
                   <input v-model.number="bytesIndex" type="range" min="0" :max="bytesStops.length - 1" step="1" />
                 </span>
-                <span class="slider-val">{{ fmtBytes(bytes) }}</span>
+                <span class="slider-val">
+                  <input v-model="byteNum" class="val-input" type="text" inputmode="decimal" :style="{ width: byteInputCh + 'ch' }" title="数据量数值（按右侧单位，回车或失焦提交并按档位吸附）" @blur="commitByteNum" @keyup.enter="$event.target.blur()" />
+                  <span class="val-unit-box">
+                    <select :value="byteUnit" class="val-select" aria-label="数据量单位" @change="onByteUnitChange">
+                      <option v-for="u in byteUnits" :key="u" :value="u">{{ u }}</option>
+                    </select>
+                  </span>
+                </span>
               </span>
               <span class="slider-scale">
                 <span class="tick" style="left: 0%">1B</span>
@@ -355,11 +443,79 @@ watch(op, () => {
 }
 .slider-val {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
   font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   font-size: 13px;
   font-weight: 800;
   color: var(--blue);
   line-height: 1;
+}
+.val-input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  text-align: left;
+  outline: none;
+  box-shadow: none;
+}
+.val-input:hover {
+  border-bottom-color: var(--line);
+}
+.val-input:focus {
+  border-bottom-color: var(--red);
+  box-shadow: none;
+}
+.val-unit {
+  font: inherit;
+}
+.val-unit-box {
+  position: relative;
+  padding-right: 7px;
+  font: inherit;
+  color: inherit;
+  line-height: 1;
+}
+.val-select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+}
+.val-unit-box::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 4px solid currentColor;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.val-unit-box:hover .val-select {
+  border-bottom-color: var(--line);
+}
+.val-unit-box:focus-within .val-select {
+  border-bottom-color: var(--red);
 }
 
 .chip-fallback {
