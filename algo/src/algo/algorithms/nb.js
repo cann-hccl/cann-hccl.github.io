@@ -41,11 +41,13 @@ function nbRSCore(n, m, cur, reduceType, steps) {
     const edges = []
     const next = cloneBlocks(cur)
     const changed = new Set()
+    // 有向环中选择归约对象：块编号 b ≡ 接收方 (mod 2^(k+1))（低位 k+1 位对齐），仅比第 k 位会污染其它块。
+    const mask = (d << 1) - 1
     for (let i = 0; i < m; i++) {
       const sendTo = (i + d) % m
       edges.push({ from: i, to: sendTo, kind: 'reduce' })
       for (let b = 0; b < n; b++) {
-        if (((b >> k) & 1) === ((sendTo >> k) & 1)) {
+        if ((b & mask) === (sendTo & mask)) {
           next[sendTo][b] = reduceBlock(next[sendTo][b], cur[i][b], reduceType)
         }
       }

@@ -14,4 +14,4 @@ barrier:
         net_layer: 0/1
         algo: nhr
         template: InsTempBarrierNhrAicpu
-    note: "8p-64p：NHR 同步"
+    note: "NHR 同步"

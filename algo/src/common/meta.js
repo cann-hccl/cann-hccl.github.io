@@ -123,11 +123,3 @@ export const OP_EXPANSION_LABELS = {
   CCU_MS: 'CCU_MS',
   CCU_SCHED: 'CCU_SCHED',
 }
-
-// ---- 数据量单位（1024 进制，用于把用户输入折算成字节去匹配 bytes 区间）----
-export const BYTE_UNITS = [
-  { id: 'B', factor: 1 },
-  { id: 'KB', factor: 1024 },
-  { id: 'MB', factor: 1024 ** 2 },
-  { id: 'GB', factor: 1024 ** 3 },
-]
